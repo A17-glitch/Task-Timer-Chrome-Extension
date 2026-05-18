@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Timer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --surface: #141418;
+      --surface2: #1c1c22;
+      --border: #2a2a35;
+      --accent: #e8ff47;
+      --accent2: #47ffe8;
+      --danger: #ff4757;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --mono: 'Share Tech Mono', monospace;
+      --sans: 'Barlow', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 360px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow: hidden;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-icon {
+      width: 22px;
+      height: 22px;
+      background: var(--accent);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-icon svg { width: 13px; height: 13px; }
+
+    .logo-text {
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: rgba(232, 255, 71, 0.07);
+    }
+
+    .tab-btn:hover:not(.active) {
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ── TIMER VIEW ── */
+    .timer-view { padding: 0; }
+
+    /* Active task bar */
+    .active-task-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      min-height: 42px;
+    }
+
+    .active-task-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .active-task-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent2);
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .no-task {
+      font-size: 12px;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* Clock display */
+    .clock-area {
+      padding: 28px 16px 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    .clock-ring {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 18px;
+    }
+
+    .clock-ring svg {
+      transform: rotate(-90deg);
+    }
+
+    .clock-time {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .time-display {
+      font-family: var(--mono);
+      font-size: 32px;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .time-display.running {
+      color: var(--accent);
+    }
+
+    .session-label {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 10px;
+      padding: 0 16px 20px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      height: 44px;
+      background: var(--accent);
+      color: #0d0d0f;
+      border: none;
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover {
+      background: #f2ff6e;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary.stop {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-primary.stop:hover {
+      background: #ff6b78;
+    }
+
+    .btn-secondary {
+      height: 44px;
+      padding: 0 14px;
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    /* Add task row */
+    .add-task-row {
+      display: flex;
+      gap: 8px;
+      padding: 0 16px 16px;
+    }
+
+    .task-input {
+      flex: 1;
+      height: 38px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      padding: 0 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .task-input::placeholder { color: var(--muted); }
+    .task-input:focus { border-color: var(--accent); }
+
+    .btn-add {
+      height: 38px;
+      padding: 0 14px;
+      background: rgba(232, 255, 71, 0.12);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      color: var(--accent);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      line-height: 1;
+    }
+
+    .btn-add:hover { background: rgba(232, 255, 71, 0.22); }
+
+    /* Task list */
+    .task-list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px 8px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .total-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent2);
+    }
+
+    .task-list {
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 0 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .task-list::-webkit-scrollbar { width: 3px; }
+    .task-list::-webkit-scrollbar-track { background: transparent; }
+    .task-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .task-item:hover { border-color: var(--muted); background: var(--surface2); }
+
+    .task-item.selected {
+      border-color: var(--accent2);
+      background: rgba(71, 255, 232, 0.06);
+    }
+
+    .task-item.selected .task-item-name { color: var(--accent2); }
+
+    .task-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+
+    .task-item.selected .task-dot { background: var(--accent2); }
+    .task-item.running .task-dot {
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .task-item-name {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .task-item-time {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .task-delete {
+      opacity: 0;
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 3px;
+      transition: opacity 0.15s;
+      flex-shrink: 0;
+    }
+
+    .task-item:hover .task-delete { opacity: 1; }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .empty-icon { font-size: 28px; margin-bottom: 8px; opacity: 0.4; }
+
+    /* ── LOG VIEW ── */
+    .log-view { padding: 16px; }
+
+    .log-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 20px;
+      color: var(--accent);
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .log-list::-webkit-scrollbar { width: 3px; }
+    .log-list::-webkit-scrollbar-track { background: transparent; }
+    .log-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .log-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .log-bar-wrap {
+      flex: 1;
+    }
+
+    .log-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .log-name span:last-child {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+    }
+
+    .bar-track {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent2);
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+
+    .log-sessions {
+      font-size: 10px;
+      color: var(--muted);
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .clear-btn {
+      width: 100%;
+      margin-top: 12px;
+      height: 36px;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--danger);
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .clear-btn:hover {
+      border-color: var(--danger);
+      background: rgba(255, 71, 87, 0.08);
+    }
+
+    /* Running ticker */
+    .running-ticker {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      background: rgba(232, 255, 71, 0.06);
+      border-top: 1px solid rgba(232, 255, 71, 0.2);
+      font-size: 11px;
+      color: var(--accent);
+      font-family: var(--mono);
+    }
+
+    .running-ticker.show { display: flex; }
+
+    .ticker-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 1s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="6.5" cy="6.5" r="5" stroke="#0d0d0f" stroke-width="1.5"/>
+          <path d="M6.5 3.5V6.5L8.5 8" stroke="#0d0d0f" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="logo-text">TASK TIMER</span>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="timer">Timer</button>
+      <button class="tab-btn" data-tab="log">Log</button>
+    </div>
+  </div>
+
+  <!-- TIMER VIEW -->
+  <div class="view timer-view active" id="view-timer">
+
+    <div class="active-task-bar">
+      <span class="active-task-label">Active</span>
+      <span class="active-task-name no-task" id="active-task-display">No task selected</span>
+    </div>
+
+    <div class="clock-area">
+      <div class="clock-ring">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="60" fill="none" stroke="#1c1c22" stroke-width="8"/>
+          <circle id="ring-progress" cx="70" cy="70" r="60" fill="none"
+            stroke="#e8ff47" stroke-width="8"
+            stroke-linecap="round"
+            stroke-dasharray="377"
+            stroke-dashoffset="377"
+            style="transition: stroke-dashoffset 0.5s ease, stroke 0.3s"
+          />
+        </svg>
+        <div class="clock-time">
+          <div class="time-display" id="time-display">00:00:00</div>
+          <div class="session-label" id="session-label">READY</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-primary" id="main-btn">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+          <polygon points="3,1 13,7 3,13"/>
+        </svg>
+        START
+      </button>
+      <button class="btn-secondary" id="reset-btn">RESET</button>
+    </div>
+
+    <div class="add-task-row">
+      <input class="task-input" id="task-input" type="text" placeholder="Add a new task…" maxlength="40"/>
+      <button class="btn-add" id="add-task-btn">+</button>
+    </div>
+
+    <div class="task-list-header">
+      <span class="section-label">Tasks</span>
+      <span class="total-badge" id="total-badge">0:00 total</span>
+    </div>
+
+    <div class="task-list" id="task-list">
+      <div class="empty-state">
+        <div class="empty-icon">📋</div>
+        Add a task to get started
+      </div>
+    </div>
+
+    <div class="running-ticker" id="running-ticker">
+      <div class="ticker-dot"></div>
+      <span id="ticker-text">Timer running</span>
+    </div>
+
+  </div>
+
+  <!-- LOG VIEW -->
+  <div class="view log-view" id="view-log">
+    <div class="log-summary">
+      <div class="stat-card">
+        <div class="stat-label">Total Time</div>
+        <div class="stat-value" id="stat-total">0:00</div>
+        <div class="stat-sub" id="stat-tasks-count">0 tasks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Top Task</div>
+        <div class="stat-value" id="stat-top-time" style="font-size:15px; padding-top:3px;">—</div>
+        <div class="stat-sub" id="stat-top-name">No data yet</div>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-bottom: 8px;">Breakdown</div>
+    <div class="log-list" id="log-list">
+      <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        No tracked time yet
+      </div>
+    </div>
+
+    <button class="clear-btn" id="clear-btn">Clear All Data</button>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="dev-footer">
+    <span class="dev-label">Built by</span>
+    <span class="dev-name">Alif Hossain</span>
+    <div class="dev-links">
+      <a href="https://github.com/A17-glitch" target="_blank" class="dev-link" title="GitHub">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12z"/>
+        </svg>
+        A17-glitch
+      </a>
+      <a href="https://www.linkedin.com/in/alif-hossain-961289384/" target="_blank" class="dev-link linkedin" title="LinkedIn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+        </svg>
+        Alif Hossain
+      </a>
+    </div>
+  </div>
+
+  <style>
+    .dev-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-wrap: wrap;
+    }
+
+    .dev-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .dev-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.03em;
+    }
+
+    .dev-links {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .dev-link {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+
+    .dev-link:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: rgba(232, 255, 71, 0.07);
+    }
+
+    .dev-link.linkedin:hover {
+      color: var(--accent2);
+      border-color: var(--accent2);
+      background: rgba(71, 255, 232, 0.07);
+    }
+  </style>
+
+  <script src="popup.js"></script>
+</body>
+</html>
